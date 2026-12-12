@@ -1,0 +1,55 @@
+# ado-lab sample: build a container image on the self-hosted agent, push it to the
+# lab registry, deploy it to the lab Kubernetes cluster through a service connection.
+trigger:
+  branches:
+    include: [ main ]
+
+pool:
+  name: __POOL__
+
+variables:
+  registry: '__REGISTRY__'
+  imageRepository: 'lab-demo/hello'
+  tag: '$(Build.BuildId)'
+  k8sNamespace: '__NS__'
+
+stages:
+- stage: Build
+  displayName: Build and push image
+  jobs:
+  - job: image
+    steps:
+    - checkout: self
+    - bash: |
+        set -euo pipefail
+        sed -i "s/__BUILD__/$(Build.BuildNumber)/; s/__COMMIT__/$(Build.SourceVersion)/" app/index.html
+        docker build -t "$(registry)/$(imageRepository):$(tag)" app
+        docker push "$(registry)/$(imageRepository):$(tag)"
+      displayName: docker build and push
+
+- stage: Deploy
+  displayName: Deploy to Kubernetes
+  dependsOn: Build
+  jobs:
+  - job: deploy
+    steps:
+    - checkout: self
+    - task: KubernetesManifest@1
+      displayName: Apply manifests
+      inputs:
+        action: deploy
+        connectionType: kubernetesServiceConnection
+        kubernetesServiceConnection: '__SC__'
+        namespace: '$(k8sNamespace)'
+        manifests: |
+          k8s/deployment.yaml
+          k8s/service.yaml
+        containers: '$(registry)/$(imageRepository):$(tag)'
+    - task: Kubernetes@1
+      displayName: Show what is running
+      inputs:
+        connectionType: Kubernetes Service Connection
+        kubernetesServiceEndpoint: '__SC__'
+        namespace: '$(k8sNamespace)'
+        command: get
+        arguments: pods,svc -o wide

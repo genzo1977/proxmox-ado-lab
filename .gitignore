@@ -1,0 +1,34 @@
+# Runtime state: generated passwords, SSH keys, kubeconfigs, downloaded media
+.state/
+
+# Install media and images (never commit)
+*.iso
+*.img
+*.qcow2
+*.vhd
+*.vhdx
+*.exe
+*.msi
+*.cab
+
+# Secrets and credentials, in case they land in the tree
+*.pem
+*.key
+*.pfx
+*.p12
+id_ed25519*
+id_rsa*
+kubeconfig*
+*-pat
+*.secret
+.env
+config.local.env
+
+# Packaged releases and editor/OS noise
+*.tar.gz
+*.zip
+*.swp
+*~
+.DS_Store
+.vscode/
+.idea/
